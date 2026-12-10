@@ -1,0 +1,9 @@
+version: 1
+failFast: false
+defaultTimeoutSec: 300
+
+checks:
+  - name: Typecheck
+    command: npm run typecheck
+  - name: Build
+    command: npm run build
