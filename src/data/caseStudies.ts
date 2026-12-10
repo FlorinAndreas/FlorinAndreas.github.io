@@ -77,8 +77,8 @@ export const CASE_STUDIES: CaseStudy[] = [
     },
     links: {
       codeUrl: 'https://github.com/FlorinAndreas/pr-proof',
-      liveDemoUrl: 'https://proof.florinandreas.com',
-      liveDemoReady: false,
+      liveDemoUrl: 'https://d29ibptkkefn8c.cloudfront.net',
+      liveDemoReady: true,
     },
     problem:
       'Whether a pull request is written by a person or an AI agent, reviewers still need clear proof that checks actually ran and passed. Raw CI logs are scattered across jobs, and I wanted a public, reusable version of the verify-before-merge idea behind my own agent workflow.',
