@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AgentPipelineDiagram } from './components/AgentPipelineDiagram';
+import { BlogIndex, BlogNotFound, BlogPostView } from './components/Blog';
 import { CaseStudyDetail } from './components/CaseStudyDetail';
 import { Header } from './components/Header';
 import {
@@ -10,12 +11,46 @@ import {
   MailIcon,
   MapPinIcon,
 } from './components/Icons';
+import { BLOG_POSTS } from './data/blog';
 import { CASE_STUDIES } from './data/caseStudies';
 import { CONTACT_EMAIL, EXPERIENCE, PROFILE, PROOF_METRICS } from './data/profile';
 import { SKILL_GROUPS } from './data/skills';
 import { WRITING_ENTRIES } from './data/writing';
+import { BLOG_INDEX_PATH, blogPostPath, formatPostMonth, type BlogPost } from './lib/blogPost';
 
 type Theme = 'light' | 'dark';
+
+type Route =
+  | { kind: 'home' }
+  | { kind: 'blog-index' }
+  | { kind: 'blog-post'; post: BlogPost }
+  | { kind: 'blog-not-found' };
+
+// Blog pages are real URLs (prerendered to dist/blog/** at build time), so the
+// route is read once from the path; links between pages are normal navigations.
+function getRoute(): Route {
+  const match = /^\/blog(?:\/([^/]+))?\/?$/.exec(window.location.pathname);
+  if (!match) {
+    return { kind: 'home' };
+  }
+  if (!match[1]) {
+    return { kind: 'blog-index' };
+  }
+  const post = BLOG_POSTS.find((candidate) => candidate.slug === match[1]);
+  return post ? { kind: 'blog-post', post } : { kind: 'blog-not-found' };
+}
+
+// Blog posts first (newest first), then external writing.
+const WRITING_LIST = [
+  ...BLOG_POSTS.map((post) => ({
+    title: post.title,
+    publication: 'Blog',
+    date: formatPostMonth(post.date),
+    url: blogPostPath(post.slug),
+    external: false,
+  })),
+  ...WRITING_ENTRIES.map((entry) => ({ ...entry, external: true })),
+];
 
 const CASE_STUDY_PREFIX = '#case-study/';
 
@@ -37,6 +72,7 @@ function getInitialTheme(): Theme {
 }
 
 export function App() {
+  const [route] = useState<Route>(getRoute);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
   const [activeCaseStudySlug, setActiveCaseStudySlug] = useState<string | null>(
     getSlugFromHash,
@@ -58,6 +94,15 @@ export function App() {
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
+
+  // Links from blog pages land on /#section; scroll there once the page has rendered.
+  useEffect(() => {
+    const sectionId = window.location.hash.slice(1);
+    if (route.kind !== 'home' || !sectionId || sectionId.startsWith('case-study/')) {
+      return;
+    }
+    document.getElementById(sectionId)?.scrollIntoView();
+  }, [route.kind]);
 
   const activeCaseStudy = activeCaseStudySlug
     ? CASE_STUDIES.find((study) => study.slug === activeCaseStudySlug) ?? null
@@ -81,6 +126,10 @@ export function App() {
   };
 
   const navigateToSection = (sectionId: string) => {
+    if (route.kind !== 'home') {
+      window.location.assign(sectionId === 'top' ? '/' : `/#${sectionId}`);
+      return;
+    }
     if (activeCaseStudySlug) {
       closeCaseStudy(sectionId);
       return;
@@ -105,10 +154,17 @@ export function App() {
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onNavigateSection={navigateToSection}
+        isHome={route.kind === 'home'}
       />
 
       <main id="main-content" className="container main-content">
-        {activeCaseStudy ? (
+        {route.kind === 'blog-index' ? (
+          <BlogIndex posts={BLOG_POSTS} />
+        ) : route.kind === 'blog-post' ? (
+          <BlogPostView post={route.post} />
+        ) : route.kind === 'blog-not-found' ? (
+          <BlogNotFound />
+        ) : activeCaseStudy ? (
           <CaseStudyDetail
             study={activeCaseStudy}
             onBack={() => closeCaseStudy('case-studies')}
@@ -407,19 +463,23 @@ export function App() {
             </section>
 
             <section id="writing" className="section" aria-labelledby="writing-heading">
-              <div className="section-header">
+              <div className="section-header section-header-row">
                 <h2 id="writing-heading" className="section-title">
                   Writing
                 </h2>
+                <a href={BLOG_INDEX_PATH} className="section-link">
+                  All blog posts <ArrowRightIcon />
+                </a>
               </div>
 
               <ul className="writing-list">
-                {WRITING_ENTRIES.map((entry) => (
+                {WRITING_LIST.map((entry) => (
                   <li key={`${entry.title}-${entry.date}`} className="writing-item">
                     <a
                       href={entry.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      {...(entry.external
+                        ? { target: '_blank', rel: 'noopener noreferrer' }
+                        : {})}
                       className="writing-link"
                     >
                       <div className="writing-text">
@@ -429,7 +489,7 @@ export function App() {
                         </span>
                       </div>
                       <span className="writing-icon" aria-hidden="true">
-                        <ExternalLinkIcon />
+                        {entry.external ? <ExternalLinkIcon /> : <ArrowRightIcon />}
                       </span>
                     </a>
                   </li>
