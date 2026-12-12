@@ -4,6 +4,8 @@ interface HeaderProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onNavigateSection: (sectionId: string) => void;
+  /** False on blog pages, where section links point back to the home page. */
+  isHome: boolean;
 }
 
 const NAV_LINKS = [
@@ -14,7 +16,8 @@ const NAV_LINKS = [
   { id: 'writing', label: 'Writing' },
 ];
 
-export function Header({ theme, onToggleTheme, onNavigateSection }: HeaderProps) {
+export function Header({ theme, onToggleTheme, onNavigateSection, isHome }: HeaderProps) {
+  const home = isHome ? '' : '/';
   return (
     <header className="site-header">
       <a href="#main-content" className="skip-link">
@@ -22,7 +25,7 @@ export function Header({ theme, onToggleTheme, onNavigateSection }: HeaderProps)
       </a>
       <div className="container header-inner">
         <a
-          href="#top"
+          href={isHome ? '#top' : '/'}
           className="brand"
           onClick={(event) => {
             event.preventDefault();
@@ -40,7 +43,7 @@ export function Header({ theme, onToggleTheme, onNavigateSection }: HeaderProps)
             {NAV_LINKS.map((link) => (
               <a
                 key={link.id}
-                href={`#${link.id}`}
+                href={`${home}#${link.id}`}
                 className="nav-link"
                 onClick={(event) => {
                   event.preventDefault();
@@ -50,6 +53,13 @@ export function Header({ theme, onToggleTheme, onNavigateSection }: HeaderProps)
                 {link.label}
               </a>
             ))}
+            <a
+              href="/blog/"
+              className="nav-link"
+              aria-current={isHome ? undefined : 'page'}
+            >
+              Blog
+            </a>
           </nav>
 
           <button
