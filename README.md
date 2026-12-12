@@ -26,7 +26,7 @@ The production static files are written to `dist/`.
 - **Case studies**: `src/data/caseStudies.ts`
 - **Skills**: `src/data/skills.ts`
 - **Writing**: add external posts to `WRITING_ENTRIES` in `src/data/writing.ts`
-- **Blog posts**: add a Markdown file to `src/content/blog/<slug>.md` with `title`, `date` (YYYY-MM-DD) and `description` front matter. It appears at `/blog/<slug>/`, on `/blog/` and in the Writing section. The build prerenders a static HTML page for each blog URL, with its own title and Open Graph tags.
+- **Blog posts**: https://florinandreas.github.io/blog
 - **Open Graph / canonical URLs**: `index.html`
 
 ## Deploying
