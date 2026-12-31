@@ -16,6 +16,13 @@ export interface CaseStudyLinks {
   liveDemoReady?: boolean;
 }
 
+export interface CaseStudySection {
+  id: string;
+  heading: string;
+  body: string;
+  points?: string[];
+}
+
 export interface CaseStudy {
   slug: string;
   featured?: boolean;
@@ -31,6 +38,12 @@ export interface CaseStudy {
   approachPoints?: string[];
   result: string;
   lessons?: string[];
+  approachHeading?: string;
+  additionalSections?: CaseStudySection[];
+  resultHeading?: string;
+  resultListTitle?: string;
+  resultList?: string[];
+  closingSections?: CaseStudySection[];
   hasPipelineDiagram?: boolean;
   image?: CaseStudyImage;
   links?: CaseStudyLinks;
@@ -92,6 +105,100 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     result:
       'The project ships with 52 automated tests (40 Vitest unit tests and 12 Playwright end-to-end tests across desktop and mobile), and its CI dogfoods the pr-proof action on its own pull requests.',
+  },
+  {
+    slug: 'pr-risk-agent',
+    featured: true,
+    category: 'Featured · Open-source project',
+    title: 'pr-risk-agent: a pull request risk agent that waits for human approval',
+    summary:
+      'A TypeScript agent built with LangGraph.js that reads a pull request diff, flags risks and drafts a report, then pauses until a person approves, revises or rejects it.',
+    myRole: 'Sole author',
+    stack: [
+      'TypeScript',
+      'Node.js',
+      'LangGraph.js',
+      'OpenAI',
+      'Groq',
+      'Braintrust',
+      'GitHub Actions',
+      'Zod',
+      'Vitest',
+    ],
+    highlights: [
+      'Two diff-analysis tools, with 14 static risk rules',
+      'Pauses for a human to approve, revise or reject the report',
+      '20 labelled evaluation cases run on every pull request',
+    ],
+    resultMetrics: [
+      {
+        value: '20 cases',
+        label: '7 high-risk · 6 medium-risk · 7 low-risk diffs',
+      },
+      {
+        value: '100%',
+        label: 'All 20 cases in deterministic offline mode',
+      },
+      {
+        value: '3 scorers',
+        label: 'Risk level, required signals and file citations',
+      },
+      {
+        value: '90%',
+        label: 'Minimum overall score for the CI gate',
+      },
+    ],
+    links: {
+      codeUrl: 'https://github.com/FlorinAndreas/pr-risk-agent',
+    },
+    problem:
+      'pr-proof shows whether the checks on a pull request passed, but it doesn\'t tell a reviewer which parts of the diff need a closer look. I built pr-risk-agent to point the reviewer to changes that deserve attention before a merge. I also wanted a TypeScript agent that I could test in CI, while leaving the final decision to a person.',
+    approachHeading: 'What it does',
+    approach:
+      'pr-risk-agent takes a unified git diff from the command line and drafts a structured report. The report contains a risk level (low, medium or high), a short summary, the risk signals found, the files it refers to and a list of recommended checks. In interactive mode, nothing is finalised until the reviewer responds, and the agent doesn\'t post anything to the pull request.',
+    approachPoints: [
+      'inspectDiffStats: counts changed files, additions and deletions, identifies sensitive paths such as CI workflows, authentication code, infrastructure and database migrations, and checks whether tests changed.',
+      'checkRiskSignals: applies 14 static rules. These cover pull_request_target workflows, write-all permissions, hardcoded secrets, authentication changes without tests, destructive SQL migrations, SQL injection, IAM and infrastructure edits, major dependency bumps and API contract changes, among others.',
+      'Report drafting: uses OpenAI or Groq when an API key is configured. Without a key, a deterministic offline analyzer writes the report, so anyone can run the project locally.',
+    ],
+    additionalSections: [
+      {
+        id: 'how-it-works',
+        heading: 'How it works',
+        body:
+          'I modelled the workflow as a LangGraph.js StateGraph with four nodes. The graph always runs both tools before drafting the report; the model writes the report from their output rather than choosing which tools to call. The CLI streams each node\'s update to the terminal as the graph runs.',
+        points: [
+          'analyze_diff runs inspectDiffStats and then checkRiskSignals, and stores the results in the graph state.',
+          'draft_summary writes the report, either from the LLM or from the offline analyzer. Zod validates the report, and files cited by the LLM are removed if they aren\'t in the diff. If the LLM request fails, this step falls back to the offline analyzer.',
+          'human_approval calls interrupt() and pauses with the draft report. MemorySaver saves the checkpoint for that run, and the reviewer responds with approve, revise or reject. A revision sends the graph back to draft_summary with the reviewer\'s note, then pauses again.',
+          'finalize stores the report as approved if the reviewer approves it. If the reviewer rejects it, the run ends as rejected with no final report.',
+        ],
+      },
+    ],
+    resultHeading: 'Why evals',
+    result:
+      'I wrote 20 labelled pull request diffs: 7 high-risk, 6 medium-risk and 7 low-risk. I needed a repeatable way to see whether a change to a rule or the report logic broke an earlier case, and the low-risk cases check that ordinary documentation, styling and test changes don\'t raise false alarms. In deterministic offline mode, the current version scores 100% on all 20 cases across all three scorers. That is a small set of cases written for this project, and it doesn\'t measure how well the OpenAI or Groq mode performs. The evals score the drafts before human approval.',
+    resultListTitle: 'How the evals work',
+    resultList: [
+      'Risk level accuracy: full marks for the expected level, half marks for an adjacent level and zero if a high-risk change is rated low or a low-risk change is rated high.',
+      'Required signals caught: the fraction of expected risk signals present in the report. When no signals are expected, raising any signal scores zero.',
+      'File citation accuracy: the fraction of cited files that actually appear in the diff, which catches hallucinated file paths.',
+      'CI: GitHub Actions runs type checking, tests, evals and the build on every pull request, with read-only access to the repository contents. The eval step fails if the overall average drops below 90%. When a Braintrust API key is set, the Braintrust SDK also logs the experiment.',
+      'pr-proof: a separate workflow runs the same four checks through FlorinAndreas/pr-proof on every pull request.',
+    ],
+    closingSections: [
+      {
+        id: 'next',
+        heading: 'What I\'d do next',
+        body:
+          'The next step is to run the same evals in live LLM mode with a real OpenAI or Groq key and compare those results with the offline baseline.',
+        points: [
+          'Record whether each report came from the LLM or from the offline fallback, so a failed model request doesn\'t quietly produce an offline result during a live evaluation.',
+          'Add larger diffs from real public pull requests to see which risks the static rules miss and where they flag harmless changes.',
+          'Deploy the agent, for example on Render or on AWS Lambda with AWS CDK, and replace MemorySaver with persistent storage so a paused review survives a restart.',
+        ],
+      },
+    ],
   },
   {
     slug: 'ai-agent-team-for-pull-requests',
