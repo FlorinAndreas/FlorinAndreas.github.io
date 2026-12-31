@@ -1,7 +1,29 @@
 import { useEffect, useRef } from 'react';
-import { CASE_STUDIES, type CaseStudy } from '../data/caseStudies';
+import { CASE_STUDIES, type CaseStudy, type CaseStudySection } from '../data/caseStudies';
 import { AgentPipelineDiagram } from './AgentPipelineDiagram';
 import { ArrowLeftIcon, ArrowRightIcon, ExternalLinkIcon, GitHubIcon } from './Icons';
+
+function ExtraCaseStudySections({ sections }: { sections?: CaseStudySection[] }) {
+  return sections?.map((section) => (
+    <section
+      key={section.id}
+      className="detail-block"
+      aria-labelledby={`section-${section.id}`}
+    >
+      <h2 id={`section-${section.id}`} className="detail-heading">
+        {section.heading}
+      </h2>
+      <p>{section.body}</p>
+      {section.points && (
+        <ol className="detail-list">
+          {section.points.map((point) => (
+            <li key={point}>{point}</li>
+          ))}
+        </ol>
+      )}
+    </section>
+  ));
+}
 
 interface CaseStudyDetailProps {
   study: CaseStudy;
@@ -139,7 +161,7 @@ export function CaseStudyDetail({
 
         <section className="detail-block" aria-labelledby="section-approach">
           <h2 id="section-approach" className="detail-heading">
-            Approach
+            {study.approachHeading ?? 'Approach'}
           </h2>
           <p>{study.approach}</p>
           {study.approachPoints && (
@@ -151,9 +173,11 @@ export function CaseStudyDetail({
           )}
         </section>
 
+        <ExtraCaseStudySections sections={study.additionalSections} />
+
         <section className="detail-block" aria-labelledby="section-result">
           <h2 id="section-result" className="detail-heading">
-            Result
+            {study.resultHeading ?? 'Result'}
           </h2>
           <div className="result-metrics-grid">
             {study.resultMetrics.map((metric) => (
@@ -164,6 +188,18 @@ export function CaseStudyDetail({
             ))}
           </div>
           <p>{study.result}</p>
+          {study.resultList && (
+            <div className="lessons-box">
+              {study.resultListTitle && (
+                <h3 className="lessons-title">{study.resultListTitle}</h3>
+              )}
+              <ul className="lessons-list">
+                {study.resultList.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {study.lessons && (
             <div className="lessons-box">
               <h3 className="lessons-title">Key lessons</h3>
@@ -175,6 +211,7 @@ export function CaseStudyDetail({
             </div>
           )}
         </section>
+        <ExtraCaseStudySections sections={study.closingSections} />
       </div>
 
       <nav className="detail-pager" aria-label="Case study navigation">
